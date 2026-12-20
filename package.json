@@ -1,0 +1,19 @@
+{
+  "name": "pimovieskh",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Personal website tracking movies and showtimes across Cambodian cinemas (Legend Cinema, Sabay Cinema, Prime Cineplex).",
+  "scripts": {
+    "sync": "node scripts/sync.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "dev": "npx -y serve site -l 4173",
+    "serve": "node scripts/serve.mjs"
+  },
+  "dependencies": {
+    "cheerio": "^1.0.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

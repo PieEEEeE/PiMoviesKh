@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PiMoviesKh — Cambodia Cinema Showtimes &amp; Now Showing</title>
+    <meta
+      name="description"
+      content="Track movies now showing, coming soon, and daily showtimes across Cambodia's major cinemas: Legend Cinema, Sabay Cinema, and Prime Cineplex."
+    />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Khmer:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="masthead">
+      <div class="container masthead-inner">
+        <div class="brand-block">
+          <a href="./" class="brand-mark" id="brand-home-link">
+            <span class="brand-title">PiMoviesKh</span>
+            <span class="brand-subtitle">Cambodia Cinema Programme</span>
+          </a>
+        </div>
+
+        <nav class="mode-switcher" aria-label="Release status">
+          <button
+            type="button"
+            id="tab-now-showing"
+            class="mode-btn is-active"
+            data-mode="now_showing"
+            aria-pressed="true"
+          >
+            Now Showing <span class="mode-count" id="count-now-showing">0</span>
+          </button>
+          <button
+            type="button"
+            id="tab-coming-soon"
+            class="mode-btn"
+            data-mode="coming_soon"
+            aria-pressed="false"
+          >
+            Coming Soon <span class="mode-count" id="count-coming-soon">0</span>
+          </button>
+        </nav>
+
+        <div class="sync-meta" id="sync-status-summary" title="Last synced time in Cambodia Time (ICT)">
+          <span class="sync-label">Syncing…</span>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="intro-band">
+        <div class="container intro-inner">
+          <div class="intro-copy">
+            <h1 id="page-heading">What’s screening in Cambodia.</h1>
+            <p class="intro-lead" id="intro-subtitle">
+              Unified listings and showtimes from Legend Cinema, Sabay Cinema, and Prime Cineplex — updated automatically in Cambodia Time (ICT).
+            </p>
+          </div>
+          <div class="intro-stats" aria-label="Catalog summary">
+            <div class="stat-item">
+              <span class="stat-value" id="stat-movies">—</span>
+              <span class="stat-label">Titles</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-value" id="stat-branches">—</span>
+              <span class="stat-label">Branches</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-value" id="stat-showtimes">—</span>
+              <span class="stat-label">Showtimes</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="controls-band" aria-label="Filter movies and showtimes">
+        <div class="container controls-inner">
+          <div class="controls-row controls-row-primary">
+            <div class="chain-filters" role="group" aria-label="Filter by cinema chain">
+              <button type="button" class="filter-chip is-active" id="filter-chain-all" data-chain="all">
+                All Cinemas
+              </button>
+              <button type="button" class="filter-chip" id="filter-chain-legend" data-chain="legend">
+                <span class="chain-dot chain-dot-legend" aria-hidden="true"></span>Legend
+              </button>
+              <button type="button" class="filter-chip" id="filter-chain-sabay" data-chain="sabay">
+                <span class="chain-dot chain-dot-sabay" aria-hidden="true"></span>Sabay
+              </button>
+              <button type="button" class="filter-chip" id="filter-chain-prime" data-chain="prime">
+                <span class="chain-dot chain-dot-prime" aria-hidden="true"></span>Prime
+              </button>
+            </div>
+
+            <div class="controls-right">
+              <label class="select-wrap" for="city-filter">
+                <span class="sr-only">Filter by city</span>
+                <select id="city-filter" class="city-select">
+                  <option value="all">All Cities</option>
+                </select>
+              </label>
+
+              <label class="search-wrap" for="movie-search">
+                <span class="sr-only">Search movies or branches</span>
+                <svg class="search-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.75" />
+                  <path d="M13.5 13.5L17.5 17.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+                </svg>
+                <input
+                  type="search"
+                  id="movie-search"
+                  class="search-input"
+                  placeholder="Search title, genre, branch…"
+                  autocomplete="off"
+                />
+              </label>
+            </div>
+          </div>
+
+          <div class="controls-row controls-row-dates" id="date-strip-row">
+            <div class="date-strip" id="date-strip" role="group" aria-label="Filter by date"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="catalog-section" aria-live="polite">
+        <div class="container">
+          <div class="catalog-toolbar">
+            <p class="results-summary" id="results-summary">Loading cinema schedules…</p>
+            <button type="button" class="reset-btn" id="reset-filters-btn" hidden>
+              Reset filters
+            </button>
+          </div>
+
+          <div class="movie-grid" id="movie-grid"></div>
+
+          <div class="empty-state" id="empty-state" hidden>
+            <h2>No matching movies</h2>
+            <p>Try switching the date, city, or cinema filter to see more screenings.</p>
+            <button type="button" class="empty-reset-btn" id="empty-reset-btn">Show all listings</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-sources" id="footer-sources"></div>
+        <div class="footer-meta">
+          <p>
+            Showtimes are fetched periodically from official cinema pages for personal tracking. Always confirm seat availability on each cinema’s website before heading out.
+          </p>
+          <p class="footer-links">
+            <a href="https://www.legend.com.kh/" target="_blank" rel="noopener noreferrer">Legend Cinema</a>
+            <span aria-hidden="true">·</span>
+            <a href="https://www.sabaycinema.com/" target="_blank" rel="noopener noreferrer">Sabay Cinema</a>
+            <span aria-hidden="true">·</span>
+            <a href="https://primecineplex.com/" target="_blank" rel="noopener noreferrer">Prime Cineplex</a>
+            <span aria-hidden="true">·</span>
+            <a href="https://github.com/PieEEEeE/PiMoviesKh" target="_blank" rel="noopener noreferrer">GitHub</a>
+          </p>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Movie Details & Showtimes Modal -->
+    <div class="modal-backdrop" id="movie-modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-sheet" id="modal-sheet">
+        <button type="button" class="modal-close" id="modal-close-btn" aria-label="Close movie details">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </button>
+        <div id="modal-content"></div>
+      </div>
+    </div>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
