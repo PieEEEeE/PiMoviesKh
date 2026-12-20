@@ -4,7 +4,7 @@ import { parseLegendPayload } from '../scripts/adapters/legend.mjs';
 import { parseSabayPayload } from '../scripts/adapters/sabay.mjs';
 import { parsePrimeHtml } from '../scripts/adapters/prime.mjs';
 
-test('Legend parser maps cinemaProviderCinemaId, ICT wall-clock time, and coming soon', () => {
+test('Legend parser maps cinemaProviderCinemaId, converts UTC startTime to ICT, and parses coming soon', () => {
   const result = parseLegendPayload({
     cinemas: [
       {
@@ -68,23 +68,51 @@ test('Legend parser maps cinemaProviderCinemaId, ICT wall-clock time, and coming
         ],
         startTime: '2026-12-20T11:15:00.000Z',
       },
+      {
+        id: 'rascal-morning',
+        scheduledFilmId: 'c4494028-9e73-4c16-850f-fe885f1099a1',
+        cinemaProviderCinemaId: 'HERI',
+        sessionBusinessDate: '2026-12-21',
+        screenName: 'Hall 5',
+        formatName: '2D',
+        attributes: [],
+        startTime: '2026-12-21T02:30:00.000Z',
+      },
+      {
+        id: 'midnight-rollover',
+        scheduledFilmId: 'c4494028-9e73-4c16-850f-fe885f1099a1',
+        cinemaProviderCinemaId: 'HERI',
+        sessionBusinessDate: '2026-12-20',
+        screenName: 'Hall 1',
+        formatName: '2D',
+        attributes: [],
+        startTime: '2026-12-20T17:15:00.000Z',
+      },
     ],
   });
 
   assert.equal(result.branches.length, 2);
   assert.equal(result.branches[1].city, 'Siem Reap');
   assert.equal(result.movies.length, 2);
-  assert.equal(result.showtimes.length, 1);
+  assert.equal(result.showtimes.length, 3);
 
   const st = result.showtimes[0];
   assert.equal(st.branchName, 'Legend Heritage Walk');
   assert.equal(st.city, 'Siem Reap');
   assert.equal(st.date, '2026-12-20');
-  // Must preserve ICT wall-clock time without +7 double-shifting
-  assert.equal(st.time, '11:15');
+  // True UTC 11:15Z -> 18:15 ICT (6:15 PM)
+  assert.equal(st.time, '18:15');
   assert.equal(st.format, '3D');
   assert.equal(st.language, 'Eng');
   assert.equal(st.subtitle, 'KH');
+
+  const morning = result.showtimes[1];
+  assert.equal(morning.date, '2026-12-21');
+  assert.equal(morning.time, '09:30');
+
+  const rollover = result.showtimes[2];
+  assert.equal(rollover.date, '2026-12-21');
+  assert.equal(rollover.time, '00:15');
 });
 
 test('Sabay parser extracts full multi-date showtimes from /api/show-movie payload', () => {

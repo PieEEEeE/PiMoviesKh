@@ -228,6 +228,37 @@ export function formatIctDate(date = new Date()) {
 }
 
 /**
+ * Convert a Date or ISO timestamp string into Cambodia ICT (UTC+7) `{ date, time }`.
+ * - Timezone-aware strings (`Z` or `±HH:MM`) and `Date` instances are shifted to ICT.
+ * - Naive local ISO strings (e.g. "2026-12-21T10:00:00") are preserved verbatim.
+ */
+export function formatIctDateTime(input) {
+  if (input instanceof Date) {
+    if (Number.isNaN(input.getTime())) return null;
+    const shiftedIso = new Date(input.getTime() + ICT_OFFSET_HOURS * 3600 * 1000).toISOString();
+    return { date: shiftedIso.slice(0, 10), time: shiftedIso.slice(11, 16) };
+  }
+
+  if (typeof input === 'string') {
+    const trimmed = input.trim();
+    if (!trimmed) return null;
+
+    if (/(?:Z|[+-]\d{2}:?\d{2})$/i.test(trimmed)) {
+      const parsed = new Date(trimmed);
+      if (Number.isNaN(parsed.getTime())) return null;
+      const shiftedIso = new Date(parsed.getTime() + ICT_OFFSET_HOURS * 3600 * 1000).toISOString();
+      return { date: shiftedIso.slice(0, 10), time: shiftedIso.slice(11, 16) };
+    }
+
+    const naiveMatch = trimmed.match(/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/);
+    if (!naiveMatch) return null;
+    return { date: naiveMatch[1], time: naiveMatch[2] };
+  }
+
+  return null;
+}
+
+/**
  * Parse a date string like "2026-12-17", "2026-12-17T00:00:00.000+0700",
  * or "Thu, 24 Dec 2026" into YYYY-MM-DD.
  */

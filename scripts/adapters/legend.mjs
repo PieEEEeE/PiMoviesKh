@@ -1,5 +1,6 @@
 import { fetchWithRetry } from '../lib/http.mjs';
 import {
+  formatIctDateTime,
   inferCity,
   normalizeImageUrl,
   normalizeTrailerUrl,
@@ -152,11 +153,11 @@ export function parseLegendPayload({
 
   const showtimes = [];
   for (const s of sessions) {
-    // Legend's startTime/endTime strings carry a `.000Z` suffix even though
-    // the digits represent Cambodia local wall-clock time (ICT, UTC+7).
-    const startRaw = String(s.startTime || '');
-    const date = s.sessionBusinessDate || startRaw.slice(0, 10);
-    const time = startRaw.length >= 16 ? startRaw.slice(11, 16) : null;
+    // Legend's startTime is a true UTC ISO timestamp (e.g. "2026-12-21T02:30:00.000Z"
+    // for a 09:30 AM Cambodia ICT screening). Convert to ICT (UTC+7).
+    const ict = formatIctDateTime(s.startTime);
+    const date = ict?.date || s.sessionBusinessDate;
+    const time = ict?.time || null;
     if (!date || !time) continue;
 
     const providerCinemaId = String(s.cinemaProviderCinemaId || s.cinemaOperatorCode || '');

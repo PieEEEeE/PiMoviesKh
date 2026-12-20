@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  formatIctDateTime,
   mergeChainCatalogs,
   normalizeTitleKey,
   splitBilingualTitle,
@@ -124,4 +125,29 @@ test('mergeChainCatalogs deduplicates across chains and extractFallbackForChain 
   assert.equal(staleSabay.movies.length, 1);
   assert.equal(staleSabay.showtimes.length, 1);
   assert.equal(staleSabay.error, 'HTTP 503');
+});
+
+test('formatIctDateTime converts timezone-aware timestamps to ICT and preserves naive local strings', () => {
+  assert.deepEqual(formatIctDateTime('2026-12-21T02:30:00.000Z'), {
+    date: '2026-12-21',
+    time: '09:30',
+  });
+  assert.deepEqual(formatIctDateTime('2026-12-21T09:30:00+07:00'), {
+    date: '2026-12-21',
+    time: '09:30',
+  });
+  assert.deepEqual(formatIctDateTime('2026-12-20T17:15:00.000Z'), {
+    date: '2026-12-21',
+    time: '00:15',
+  });
+  assert.deepEqual(formatIctDateTime('2026-12-21T10:00:00'), {
+    date: '2026-12-21',
+    time: '10:00',
+  });
+  assert.deepEqual(formatIctDateTime(new Date('2026-12-21T02:30:00.000Z')), {
+    date: '2026-12-21',
+    time: '09:30',
+  });
+  assert.equal(formatIctDateTime('not-a-date'), null);
+  assert.equal(formatIctDateTime(null), null);
 });
