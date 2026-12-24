@@ -2,6 +2,8 @@
 
 Personal web app tracking **Now Showing**, **Coming Soon**, and **daily showtimes** across Cambodia's three major cinema chains — automatically refreshed and hosted on **GitHub Pages** via **GitHub Actions**.
 
+**Live site:** https://pieeeeee.github.io/PiMoviesKh/
+
 ## Cinemas Covered
 
 | Chain | Branches | Data Source |
