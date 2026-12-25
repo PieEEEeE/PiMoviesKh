@@ -12,19 +12,14 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Khmer:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Khmer:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
       rel="stylesheet"
     />
     <script>
       (function () {
         try {
           var saved = localStorage.getItem('pimovieskh-theme');
-          var theme =
-            saved === 'light' || saved === 'dark'
-              ? saved
-              : window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches
-                ? 'light'
-                : 'dark';
+          var theme = saved === 'light' || saved === 'dark' ? saved : 'dark';
           document.documentElement.setAttribute('data-theme', theme);
         } catch (e) {}
       })();
@@ -32,46 +27,67 @@
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
-    <header class="masthead">
-      <div class="container masthead-inner">
-        <div class="brand-block">
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <div class="topbar-left">
           <a href="./" class="brand-mark" id="brand-home-link">
-            <span class="brand-title">PiMoviesKh</span>
-            <span class="brand-subtitle">Cambodia Cinema Programme</span>
+            <span class="brand-logo-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M8 5.5L19 12L8 18.5V5.5Z" fill="currentColor" />
+              </svg>
+            </span>
+            <span class="brand-wordmark">PiMovies<span class="brand-kh">Kh</span></span>
           </a>
+
+          <nav class="primary-nav" aria-label="Main sections">
+            <button
+              type="button"
+              id="tab-now-showing"
+              class="nav-link is-active"
+              data-mode="now_showing"
+              aria-pressed="true"
+            >
+              Now Showing <span class="nav-badge" id="count-now-showing">0</span>
+            </button>
+            <button
+              type="button"
+              id="tab-coming-soon"
+              class="nav-link"
+              data-mode="coming_soon"
+              aria-pressed="false"
+            >
+              Coming Soon <span class="nav-badge" id="count-coming-soon">0</span>
+            </button>
+            <button type="button" id="nav-schedule-shortcut" class="nav-link nav-link-subtle">
+              Schedule
+            </button>
+          </nav>
         </div>
 
-        <nav class="mode-switcher" aria-label="Release status">
-          <button
-            type="button"
-            id="tab-now-showing"
-            class="mode-btn is-active"
-            data-mode="now_showing"
-            aria-pressed="true"
-          >
-            Now Showing <span class="mode-count" id="count-now-showing">0</span>
-          </button>
-          <button
-            type="button"
-            id="tab-coming-soon"
-            class="mode-btn"
-            data-mode="coming_soon"
-            aria-pressed="false"
-          >
-            Coming Soon <span class="mode-count" id="count-coming-soon">0</span>
-          </button>
-        </nav>
+        <div class="topbar-right">
+          <label class="search-wrap" for="movie-search">
+            <span class="sr-only">Search movies, Khmer titles, genres, or branches</span>
+            <svg class="search-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <circle cx="9" cy="9" r="5.8" stroke="currentColor" stroke-width="1.75" />
+              <path d="M13.5 13.5L17.5 17.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+            </svg>
+            <input
+              type="search"
+              id="movie-search"
+              class="search-input"
+              placeholder="Search movies, branches… (/)"
+              autocomplete="off"
+            />
+          </label>
 
-        <div class="masthead-actions">
-          <div class="sync-meta" id="sync-status-summary" title="Last synced time in Cambodia Time (ICT)">
-            <span class="sync-label">Syncing…</span>
-          </div>
+          <span class="ict-clock" id="ict-clock" title="Current local time in Cambodia (ICT)"></span>
+
           <button
             type="button"
-            class="icon-toggle-btn"
+            class="theme-btn"
             id="theme-toggle-btn"
             aria-label="Switch color theme"
-            title="Switch between Warm Light and Soft Dark mode"
+            title="Toggle Light / Dark mode"
           >
             <svg class="icon-sun" viewBox="0 0 20 20" fill="none" aria-hidden="true">
               <circle cx="10" cy="10" r="3.6" stroke="currentColor" stroke-width="1.6" />
@@ -90,41 +106,44 @@
                 stroke-linejoin="round"
               />
             </svg>
-            <span class="theme-toggle-label" id="theme-toggle-label">Light</span>
+            <span id="theme-toggle-label">Light</span>
           </button>
         </div>
       </div>
     </header>
 
     <main>
-      <section class="intro-band">
-        <div class="container intro-inner">
-          <div class="intro-copy">
-            <h1 id="page-heading">What’s screening in Cambodia.</h1>
-            <p class="intro-lead" id="intro-subtitle">
-              Unified listings and live showtimes from Legend Cinema, Sabay Cinema, and Prime Cineplex — in Cambodia Time (ICT).
+      <!-- Full-bleed Vodi-inspired Featured Movie Spotlight -->
+      <section class="hero-spotlight" id="hero-spotlight" aria-label="Featured screening">
+        <div class="hero-backdrop" id="hero-backdrop" aria-hidden="true"></div>
+        <div class="hero-scrim" aria-hidden="true"></div>
+        <div class="container hero-inner">
+          <div class="hero-main" id="hero-main">
+            <p class="hero-eyebrow">Cambodia Cinemas · Legend · Sabay · Prime</p>
+            <h1 class="hero-title" id="hero-title">Loading Cambodia cinema schedules…</h1>
+            <p class="hero-synopsis" id="hero-synopsis">
+              Pulling today’s movies and live showtimes from Legend Cinema, Sabay Cinema, and Prime Cineplex.
             </p>
           </div>
-          <div class="intro-stats" aria-label="Catalog summary">
-            <div class="stat-item">
-              <span class="stat-value" id="stat-movies">—</span>
-              <span class="stat-label">Titles</span>
+
+          <aside class="hero-picker" aria-label="Featured movies playing now">
+            <div class="hero-picker-header">
+              <span class="hero-picker-label" id="hero-picker-label">Top Screenings</span>
+              <span class="hero-picker-stats" id="hero-picker-stats"></span>
             </div>
-            <div class="stat-item">
-              <span class="stat-value" id="stat-branches">—</span>
-              <span class="stat-label">Branches</span>
-            </div>
-            <div class="stat-item">
-              <span class="stat-value" id="stat-showtimes">—</span>
-              <span class="stat-label" id="stat-showtimes-label">Showtimes</span>
-            </div>
-          </div>
+            <div class="hero-deck" id="hero-deck"></div>
+          </aside>
         </div>
       </section>
 
+      <!-- Compact Filter & Date Control Ribbon -->
       <section class="controls-band" aria-label="Filter movies and showtimes">
         <div class="container controls-inner">
-          <div class="controls-row controls-row-primary">
+          <div class="controls-row controls-row-dates" id="date-strip-row">
+            <div class="date-strip" id="date-strip" role="group" aria-label="Filter by date"></div>
+          </div>
+
+          <div class="controls-row controls-row-filters">
             <div class="chain-filters" role="group" aria-label="Filter by cinema chain">
               <button type="button" class="filter-chip is-active" id="filter-chain-all" data-chain="all">
                 All Cinemas
@@ -140,23 +159,6 @@
               </button>
             </div>
 
-            <label class="search-wrap" for="movie-search">
-              <span class="sr-only">Search movies, genres, or branches</span>
-              <svg class="search-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.75" />
-                <path d="M13.5 13.5L17.5 17.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
-              </svg>
-              <input
-                type="search"
-                id="movie-search"
-                class="search-input"
-                placeholder="Search title, Khmer name, branch… (/)"
-                autocomplete="off"
-              />
-            </label>
-          </div>
-
-          <div class="controls-row controls-row-secondary">
             <div class="select-group">
               <label class="select-wrap" for="city-filter">
                 <span class="select-label">City</span>
@@ -185,33 +187,28 @@
                   <option value="all">All Genres</option>
                 </select>
               </label>
+
+              <label class="select-wrap" for="sort-select">
+                <span class="select-label">Sort</span>
+                <select id="sort-select" class="filter-select">
+                  <option value="showtimes">Most Showtimes</option>
+                </select>
+              </label>
             </div>
-
-            <label class="select-wrap select-wrap-sort" for="sort-select">
-              <span class="select-label">Sort</span>
-              <select id="sort-select" class="filter-select">
-                <option value="showtimes">Most Showtimes</option>
-                <option value="next">Next Screening</option>
-                <option value="release">Newest Release</option>
-                <option value="title">Title (A–Z)</option>
-              </select>
-            </label>
-          </div>
-
-          <div class="controls-row controls-row-dates" id="date-strip-row">
-            <div class="date-strip" id="date-strip" role="group" aria-label="Filter by date"></div>
           </div>
         </div>
       </section>
 
+      <!-- Main Movie Catalog Section -->
       <section class="catalog-section" aria-live="polite">
         <div class="container">
-          <div class="catalog-toolbar">
-            <div class="toolbar-left">
+          <div class="section-header">
+            <div class="section-header-left">
+              <h2 class="section-title" id="section-heading">Popular Movies to Watch Today</h2>
               <p class="results-summary" id="results-summary">Loading cinema schedules…</p>
-              <span class="ict-clock" id="ict-clock" title="Current local time in Cambodia"></span>
             </div>
-            <div class="toolbar-right">
+
+            <div class="section-header-right">
               <button type="button" class="reset-btn" id="reset-filters-btn" hidden>
                 Reset filters
               </button>
@@ -222,7 +219,6 @@
                   id="view-grid-btn"
                   data-view="grid"
                   aria-pressed="true"
-                  title="Poster grid view"
                 >
                   <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">
                     <rect x="2" y="2" width="5.5" height="5.5" rx="1.2" stroke="currentColor" stroke-width="1.5" />
@@ -238,7 +234,6 @@
                   id="view-schedule-btn"
                   data-view="schedule"
                   aria-pressed="false"
-                  title="Compact schedule list view"
                 >
                   <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">
                     <path d="M2.5 4.5H15.5M2.5 9H15.5M2.5 13.5H11.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
@@ -252,22 +247,38 @@
           <div class="movie-grid" id="movie-grid"></div>
 
           <div class="empty-state" id="empty-state" hidden>
-            <h2>No matching movies</h2>
+            <h3>No matching movies</h3>
             <p>Try switching the date, branch, format, or cinema filter to see more screenings.</p>
             <button type="button" class="empty-reset-btn" id="empty-reset-btn">Show all listings</button>
           </div>
+        </div>
+      </section>
+
+      <!-- Secondary Contrasting Band: Coming Soon Spotlight Shelf (shown while browsing Now Showing) -->
+      <section class="upcoming-shelf-section" id="upcoming-shelf-section" hidden aria-label="Coming soon highlights">
+        <div class="container">
+          <div class="section-header">
+            <div class="section-header-left">
+              <h2 class="section-title">Coming Soon to Cambodian Cinemas</h2>
+              <p class="results-summary" id="upcoming-shelf-summary">Next releases arriving soon</p>
+            </div>
+            <button type="button" class="shelf-all-btn" id="view-all-upcoming-btn">
+              View all upcoming →
+            </button>
+          </div>
+          <div class="upcoming-shelf-grid" id="upcoming-shelf-grid"></div>
         </div>
       </section>
     </main>
 
     <footer class="site-footer">
       <div class="container footer-inner">
-        <div class="footer-sources" id="footer-sources"></div>
-        <div class="footer-meta">
-          <p>
-            Showtimes are fetched every 3 hours from official cinema pages for personal tracking. Confirm seat availability on each cinema’s website before heading out.
-          </p>
-          <p class="footer-links">
+        <div class="footer-top">
+          <div class="footer-brand-note">
+            <span class="brand-wordmark">PiMovies<span class="brand-kh">Kh</span></span>
+            <span class="footer-sync-pill" id="sync-status-summary">Syncing…</span>
+          </div>
+          <div class="footer-links">
             <a href="https://www.legend.com.kh/" target="_blank" rel="noopener noreferrer">Legend Cinema</a>
             <span aria-hidden="true">·</span>
             <a href="https://www.sabaycinema.com/" target="_blank" rel="noopener noreferrer">Sabay Cinema</a>
@@ -275,8 +286,12 @@
             <a href="https://primecineplex.com/" target="_blank" rel="noopener noreferrer">Prime Cineplex</a>
             <span aria-hidden="true">·</span>
             <a href="https://github.com/PieEEEeE/PiMoviesKh" target="_blank" rel="noopener noreferrer">GitHub</a>
-          </p>
+          </div>
         </div>
+        <div class="footer-sources" id="footer-sources"></div>
+        <p class="footer-disclaimer">
+          Showtimes refresh automatically every 3 hours in Cambodia Time (ICT). Confirm live seat availability on each cinema’s official website before heading out.
+        </p>
       </div>
     </footer>
 

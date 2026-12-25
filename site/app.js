@@ -53,6 +53,7 @@ const state = {
   date: 'all',
   defaultDate: 'all',
   query: '',
+  heroSlug: null,
   activeMovieSlug: null,
   modalDate: 'all',
   modalChain: 'all',
@@ -63,16 +64,18 @@ const state = {
 const els = {
   tabNowShowing: document.getElementById('tab-now-showing'),
   tabComingSoon: document.getElementById('tab-coming-soon'),
+  navScheduleShortcut: document.getElementById('nav-schedule-shortcut'),
   countNowShowing: document.getElementById('count-now-showing'),
   countComingSoon: document.getElementById('count-coming-soon'),
   syncStatusSummary: document.getElementById('sync-status-summary'),
   themeToggleBtn: document.getElementById('theme-toggle-btn'),
   themeToggleLabel: document.getElementById('theme-toggle-label'),
-  pageHeading: document.getElementById('page-heading'),
-  statMovies: document.getElementById('stat-movies'),
-  statBranches: document.getElementById('stat-branches'),
-  statShowtimes: document.getElementById('stat-showtimes'),
-  statShowtimesLabel: document.getElementById('stat-showtimes-label'),
+  ictClock: document.getElementById('ict-clock'),
+  heroBackdrop: document.getElementById('hero-backdrop'),
+  heroMain: document.getElementById('hero-main'),
+  heroPickerLabel: document.getElementById('hero-picker-label'),
+  heroPickerStats: document.getElementById('hero-picker-stats'),
+  heroDeck: document.getElementById('hero-deck'),
   chainButtons: Array.from(document.querySelectorAll('[data-chain]')),
   cityFilter: document.getElementById('city-filter'),
   branchFilter: document.getElementById('branch-filter'),
@@ -84,13 +87,17 @@ const els = {
   movieSearch: document.getElementById('movie-search'),
   dateStripRow: document.getElementById('date-strip-row'),
   dateStrip: document.getElementById('date-strip'),
+  sectionHeading: document.getElementById('section-heading'),
   resultsSummary: document.getElementById('results-summary'),
-  ictClock: document.getElementById('ict-clock'),
   resetFiltersBtn: document.getElementById('reset-filters-btn'),
   emptyResetBtn: document.getElementById('empty-reset-btn'),
   viewButtons: Array.from(document.querySelectorAll('[data-view]')),
   movieGrid: document.getElementById('movie-grid'),
   emptyState: document.getElementById('empty-state'),
+  upcomingShelfSection: document.getElementById('upcoming-shelf-section'),
+  upcomingShelfSummary: document.getElementById('upcoming-shelf-summary'),
+  upcomingShelfGrid: document.getElementById('upcoming-shelf-grid'),
+  viewAllUpcomingBtn: document.getElementById('view-all-upcoming-btn'),
   footerSources: document.getElementById('footer-sources'),
   movieModal: document.getElementById('movie-modal'),
   modalContent: document.getElementById('modal-content'),
@@ -201,8 +208,7 @@ function formatDateBadge(isoDate) {
 
   const { date: todayIct } = getNowIct();
   const [ty, tm, td] = todayIct.split('-').map(Number);
-  const tomorrowDt = new Date(Date.UTC(ty, tm - 1, td + 1));
-  const tomorrowIct = tomorrowDt.toISOString().slice(0, 10);
+  const tomorrowIct = new Date(Date.UTC(ty, tm - 1, td + 1)).toISOString().slice(0, 10);
 
   const dayLabel = isoDate === todayIct ? 'Today' : isoDate === tomorrowIct ? 'Tomorrow' : weekday;
 
@@ -254,7 +260,7 @@ function updateThemeUi() {
   els.themeToggleLabel.textContent = current === 'dark' ? 'Light' : 'Dark';
   els.themeToggleBtn.setAttribute(
     'aria-label',
-    current === 'dark' ? 'Switch to warm light theme' : 'Switch to soft dark theme',
+    current === 'dark' ? 'Switch to daylight theme' : 'Switch to midnight dark theme',
   );
 }
 
@@ -284,11 +290,137 @@ function getShowtimesForMovie(
   });
 }
 
+function getHeroCandidates() {
+  const movies = (state.catalog?.movies || []).filter((m) => m.status === state.mode);
+  const scored = movies.map((movie) => {
+    const showtimes = getShowtimesForMovie(movie.slug);
+    return {
+      movie,
+      showtimes,
+      score:
+        (movie.backdropUrl ? 1000 : 0) +
+        (movie.posterUrl ? 200 : 0) +
+        movie.chains.length * 120 +
+        (state.mode === 'now_showing' ? showtimes.length : 0) +
+        (cleanSynopsis(movie.synopsis) ? 60 : 0),
+    };
+  });
+
+  if (state.mode === 'coming_soon') {
+    scored.sort(
+      (a, b) =>
+        (b.movie.backdropUrl ? 1 : 0) - (a.movie.backdropUrl ? 1 : 0) ||
+        b.movie.chains.length - a.movie.chains.length ||
+        (a.movie.releaseDate || '9999').localeCompare(b.movie.releaseDate || '9999'),
+    );
+  } else {
+    scored.sort((a, b) => b.score - a.score);
+  }
+
+  return scored.slice(0, 6);
+}
+
+function renderHeroSpotlight() {
+  if (!state.catalog) return;
+  const candidates = getHeroCandidates();
+  if (candidates.length === 0) return;
+
+  let active = candidates.find((c) => c.movie.slug === state.heroSlug) || candidates[0];
+  state.heroSlug = active.movie.slug;
+
+  const { movie, showtimes } = active;
+  const nowIct = getNowIct();
+  const upcoming = showtimes.filter((s) => !isSlotPassed(s, nowIct));
+  const nextSlot = upcoming[0] || showtimes[0] || null;
+  const branchCount = new Set(showtimes.map((s) => s.branchId)).size;
+  const formats = extractPremiumFormats(showtimes);
+  const runtime = formatRuntime(movie.runtimeMinutes);
+  const synopsis = cleanSynopsis(movie.synopsis);
+  const year = movie.releaseDate ? movie.releaseDate.slice(0, 4) : null;
+  const countdown = movie.status === 'coming_soon' ? formatReleaseCountdown(movie.releaseDate) : null;
+
+  const backdropSrc = movie.backdropUrl || movie.posterUrl || '';
+  els.heroBackdrop.style.backgroundImage = backdropSrc ? `url('${backdropSrc}')` : 'none';
+
+  const eyebrowParts = [
+    year,
+    (movie.genres || []).slice(0, 3).join(' · '),
+    runtime,
+    countdown,
+  ].filter(Boolean);
+
+  let nextNote = '';
+  if (movie.status === 'now_showing' && nextSlot) {
+    const badge = formatDateBadge(nextSlot.date);
+    nextNote = `Next: ${badge.dayLabel} ${formatTime12h(nextSlot.time)} · ${branchCount} ${branchCount === 1 ? 'branch' : 'branches'}`;
+  } else if (movie.releaseDate) {
+    nextNote = `Releases ${formatReleaseDate(movie.releaseDate)}`;
+  }
+
+  els.heroMain.innerHTML = `
+    <p class="hero-eyebrow">
+      ${movie.rating ? `<span class="hero-rating-chip">${escapeHtml(movie.rating)}</span>` : ''}
+      <span>${escapeHtml(eyebrowParts.join('  ·  ') || 'Cambodia Cinemas')}</span>
+    </p>
+    <h1 class="hero-title">${escapeHtml(movie.title)}</h1>
+    ${movie.titleKh ? `<p class="hero-title-kh">${escapeHtml(movie.titleKh)}</p>` : ''}
+    ${synopsis ? `<p class="hero-synopsis">${escapeHtml(synopsis)}</p>` : ''}
+    <div class="hero-chains-row">
+      ${movie.chains
+        .map(
+          (c) => `<span class="hero-chip">
+            <span class="chain-dot chain-dot-${escapeHtml(c)}"></span>${escapeHtml(CHAIN_LABELS[c])}
+          </span>`,
+        )
+        .join('')}
+      ${formats
+        .slice(0, 3)
+        .map((f) => `<span class="hero-chip hero-chip-format">${escapeHtml(f)}</span>`)
+        .join('')}
+    </div>
+    <div class="hero-actions">
+      <button type="button" class="hero-btn-primary" id="hero-open-modal-btn" data-slug="${escapeHtml(movie.slug)}">
+        ${movie.status === 'now_showing' ? 'View Showtimes' : 'View Release Info'}
+      </button>
+      ${
+        movie.trailerUrl
+          ? `<a class="hero-btn-secondary" href="${escapeHtml(movie.trailerUrl)}" target="_blank" rel="noopener noreferrer">▶ Watch Trailer</a>`
+          : ''
+      }
+      ${nextNote ? `<span class="hero-next-note">${escapeHtml(nextNote)}</span>` : ''}
+    </div>
+  `;
+
+  els.heroPickerLabel.textContent =
+    state.mode === 'now_showing' ? 'Top Screenings' : 'Top Upcoming';
+  els.heroPickerStats.textContent = `${state.catalog.branches.length} branches · ${state.catalog.showtimes.length} slots`;
+
+  els.heroDeck.innerHTML = candidates
+    .map(
+      ({ movie: item }) => `
+        <button
+          type="button"
+          class="deck-tile ${item.slug === state.heroSlug ? 'is-active' : ''}"
+          data-hero-slug="${escapeHtml(item.slug)}"
+          aria-label="Spotlight ${escapeHtml(item.title)}"
+          title="${escapeHtml(item.title)}"
+        >
+          ${
+            item.posterUrl
+              ? `<img src="${escapeHtml(item.posterUrl)}" alt="${escapeHtml(item.title)}" loading="eager" />`
+              : ''
+          }
+          <span class="deck-tile-caption">${escapeHtml(item.title)}</span>
+        </button>
+      `,
+    )
+    .join('');
+}
+
 function getFilteredMoviesWithMeta() {
   const movies = state.catalog?.movies || [];
   const q = state.query.trim().toLowerCase();
   const nowIct = getNowIct();
-
   const items = [];
 
   for (const movie of movies) {
@@ -320,7 +452,6 @@ function getFilteredMoviesWithMeta() {
         state.format !== 'all')
     ) {
       if (matchingShowtimes.length === 0) {
-        // When filtering only by city without date/branch/format, allow listed movies whose chain operates in that city
         if (state.date !== 'all' || state.branch !== 'all' || state.format !== 'all') continue;
         const cityChains = new Set(
           (state.catalog?.branches || [])
@@ -335,7 +466,7 @@ function getFilteredMoviesWithMeta() {
       const hay = [
         movie.title,
         movie.titleKh,
-        movie.synopsis,
+        cleanSynopsis(movie.synopsis),
         ...(movie.genres || []),
         ...(movie.listings || []).map((l) => l.rawTitle),
         ...matchingShowtimes.map((s) => `${s.branchName} ${s.format}`),
@@ -361,7 +492,6 @@ function getFilteredMoviesWithMeta() {
     });
   }
 
-  // Sort items
   items.sort((a, b) => {
     if (state.mode === 'now_showing') {
       if (state.sort === 'showtimes') {
@@ -386,7 +516,6 @@ function getFilteredMoviesWithMeta() {
       return a.movie.title.localeCompare(b.movie.title);
     }
 
-    // Coming soon sorts
     if (state.sort === 'chains') {
       return (
         b.movie.chains.length - a.movie.chains.length ||
@@ -396,7 +525,6 @@ function getFilteredMoviesWithMeta() {
     if (state.sort === 'title') {
       return a.movie.title.localeCompare(b.movie.title);
     }
-    // release_asc default
     const da = a.movie.releaseDate || '9999-99-99';
     const db = b.movie.releaseDate || '9999-99-99';
     return da.localeCompare(db) || a.movie.title.localeCompare(b.movie.title);
@@ -468,7 +596,7 @@ function renderBranchOptions() {
   branches.sort((a, b) => a.chain.localeCompare(b.chain) || a.name.localeCompare(b.name));
 
   els.branchFilter.innerHTML = [
-    `<option value="all">All Branches (${branches.length})</option>`,
+    `<option value="all">All (${branches.length})</option>`,
     ...branches.map(
       (b) => `<option value="${escapeHtml(b.id)}">${escapeHtml(b.name)}</option>`,
     ),
@@ -548,7 +676,7 @@ function renderDateStrip() {
   els.dateStrip.innerHTML = pills.join('');
 }
 
-function renderHeaderStats() {
+function renderHeaderCounts() {
   const catalog = state.catalog;
   if (!catalog) return;
 
@@ -557,20 +685,7 @@ function renderHeaderStats() {
 
   els.countNowShowing.textContent = String(nowCount);
   els.countComingSoon.textContent = String(soonCount);
-  els.statMovies.textContent = String(catalog.movies.length);
-  els.statBranches.textContent = String(catalog.branches.length);
-
-  const { date: todayIct } = getNowIct();
-  const todayCount = catalog.showtimes.filter((s) => s.date === todayIct).length;
-  if (todayCount > 0) {
-    els.statShowtimes.textContent = String(todayCount);
-    els.statShowtimesLabel.textContent = 'Today';
-  } else {
-    els.statShowtimes.textContent = String(catalog.showtimes.length);
-    els.statShowtimesLabel.textContent = 'Showtimes';
-  }
-
-  els.syncStatusSummary.innerHTML = `Updated ${escapeHtml(formatIctTimestamp(catalog.generatedAt))}`;
+  els.syncStatusSummary.textContent = `Synced ${formatIctTimestamp(catalog.generatedAt)}`;
 }
 
 function renderFooterSources() {
@@ -597,7 +712,7 @@ function renderFooterSources() {
             ${s.branchCount} branches · ${s.nowShowingCount} showing · ${s.comingSoonCount} upcoming
           </div>
           <div class="source-card-stats">
-            ${s.fetchedAt ? `Synced ${escapeHtml(formatIctTimestamp(s.fetchedAt))}` : 'Awaiting first sync'}
+            ${s.fetchedAt ? `Updated ${escapeHtml(formatIctTimestamp(s.fetchedAt))}` : 'Awaiting first sync'}
           </div>
         </div>
       `;
@@ -605,76 +720,87 @@ function renderFooterSources() {
     .join('');
 }
 
-function renderGridCard(item) {
-  const { movie, matchingShowtimes, upcomingSlots, branchCount, premiumFormats } = item;
+function renderGridCard(item, { compact = false } = {}) {
+  const { movie, matchingShowtimes = [], upcomingSlots = [], branchCount = 0, premiumFormats = [] } = item;
   const runtime = formatRuntime(movie.runtimeMinutes);
+  const year = movie.releaseDate ? movie.releaseDate.slice(0, 4) : null;
+  const kicker = [year, (movie.genres || []).slice(0, 2).join(', ')].filter(Boolean).join(' · ');
 
   let previewHtml = '';
-  if (movie.status === 'now_showing') {
-    const distinctUpcomingTimes = [];
-    const seenT = new Set();
-    for (const s of upcomingSlots) {
-      const key = `${s.date}-${s.time}`;
-      if (!seenT.has(key)) {
-        seenT.add(key);
-        distinctUpcomingTimes.push(s);
+  if (!compact) {
+    if (movie.status === 'now_showing') {
+      const distinctUpcoming = [];
+      const seenT = new Set();
+      for (const s of upcomingSlots) {
+        const key = `${s.date}-${s.time}`;
+        if (!seenT.has(key)) {
+          seenT.add(key);
+          distinctUpcoming.push(s);
+        }
+        if (distinctUpcoming.length >= 3) break;
       }
-      if (distinctUpcomingTimes.length >= 3) break;
-    }
 
-    const { date: todayIct } = getNowIct();
-    const labelText =
-      state.date === todayIct
-        ? 'Next today'
-        : state.date !== 'all'
-          ? `On ${formatDateBadge(state.date).dayLabel}`
-          : 'Next screenings';
+      const { date: todayIct } = getNowIct();
+      const labelText =
+        state.date === todayIct
+          ? 'Next today'
+          : state.date !== 'all'
+            ? `On ${formatDateBadge(state.date).dayLabel}`
+            : 'Next screenings';
 
-    if (distinctUpcomingTimes.length > 0) {
-      const extraCount = upcomingSlots.length - distinctUpcomingTimes.length;
-      previewHtml = `
-        <div class="card-preview-box">
-          <div class="preview-label">
-            <span>${escapeHtml(labelText)}</span>
-            <span>${branchCount} ${branchCount === 1 ? 'branch' : 'branches'}</span>
+      if (distinctUpcoming.length > 0) {
+        const extraCount = upcomingSlots.length - distinctUpcoming.length;
+        previewHtml = `
+          <div class="card-preview-box">
+            <div class="preview-label">
+              <span>${escapeHtml(labelText)}</span>
+              <span>${branchCount} ${branchCount === 1 ? 'branch' : 'branches'}</span>
+            </div>
+            <div class="preview-times">
+              ${distinctUpcoming
+                .map(
+                  (s, idx) =>
+                    `<span class="mini-time ${idx === 0 ? 'is-next' : ''}">${escapeHtml(formatTime12h(s.time))}</span>`,
+                )
+                .join('')}
+              ${extraCount > 0 ? `<span class="mini-time-more">+${extraCount}</span>` : ''}
+            </div>
           </div>
-          <div class="preview-times">
-            ${distinctUpcomingTimes
-              .map(
-                (s, idx) =>
-                  `<span class="mini-time ${idx === 0 ? 'is-next' : ''}">${escapeHtml(formatTime12h(s.time))}</span>`,
-              )
-              .join('')}
-            ${extraCount > 0 ? `<span class="mini-time-more">+${extraCount}</span>` : ''}
+        `;
+      } else if (matchingShowtimes.length > 0) {
+        previewHtml = `
+          <div class="card-preview-box">
+            <div class="preview-label">
+              <span>All times passed today</span>
+              <span>${matchingShowtimes.length} listed</span>
+            </div>
           </div>
-        </div>
-      `;
-    } else if (matchingShowtimes.length > 0) {
-      previewHtml = `
-        <div class="card-preview-box">
-          <div class="preview-label">
-            <span>All times passed for this day</span>
-            <span>${matchingShowtimes.length} listed</span>
+        `;
+      }
+    } else {
+      const countdown = formatReleaseCountdown(movie.releaseDate);
+      const synopsis = cleanSynopsis(movie.synopsis);
+      if (countdown || synopsis) {
+        previewHtml = `
+          <div class="card-preview-box">
+            ${
+              countdown
+                ? `<div class="preview-label"><span class="countdown-badge">${escapeHtml(countdown)}</span><span>${escapeHtml(formatReleaseDate(movie.releaseDate))}</span></div>`
+                : ''
+            }
+            ${synopsis ? `<p class="card-synopsis-preview">${escapeHtml(synopsis)}</p>` : ''}
           </div>
-        </div>
-      `;
+        `;
+      }
     }
   } else {
     const countdown = formatReleaseCountdown(movie.releaseDate);
-    const synopsis = cleanSynopsis(movie.synopsis);
-    previewHtml =
-      countdown || synopsis
-        ? `
-      <div class="card-preview-box">
-        ${
-          countdown
-            ? `<div class="preview-label"><span class="countdown-badge">${escapeHtml(countdown)}</span><span>${escapeHtml(formatReleaseDate(movie.releaseDate))}</span></div>`
-            : ''
-        }
-        ${synopsis ? `<p class="card-synopsis-preview">${escapeHtml(synopsis)}</p>` : ''}
+    previewHtml = `
+      <div class="card-footer-line">
+        <span>${escapeHtml(countdown || formatReleaseDate(movie.releaseDate))}</span>
+        <span class="card-showtime-hint">Info →</span>
       </div>
-    `
-        : '';
+    `;
   }
 
   const footerLeft =
@@ -689,9 +815,9 @@ function renderGridCard(item) {
   const footerRight =
     movie.status === 'coming_soon'
       ? movie.listings.some((l) => l.isAdvancedTicket)
-        ? 'Pre-sale Open →'
+        ? 'Pre-sale →'
         : 'Details →'
-      : 'All times →';
+      : 'Showtimes →';
 
   return `
     <button type="button" class="movie-card" data-slug="${escapeHtml(movie.slug)}">
@@ -703,11 +829,9 @@ function renderGridCard(item) {
         </div>
       </div>
       <div class="card-body">
-        <div class="card-title-group">
-          <h2 class="card-title">${escapeHtml(movie.title)}</h2>
-          ${movie.titleKh ? `<p class="card-title-kh">${escapeHtml(movie.titleKh)}</p>` : ''}
-        </div>
-        <p class="card-genres">${escapeHtml((movie.genres || []).slice(0, 3).join(' · ') || 'Feature Film')}</p>
+        ${kicker ? `<span class="card-meta-kicker">${escapeHtml(kicker)}</span>` : ''}
+        <h3 class="card-title">${escapeHtml(movie.title)}</h3>
+        ${movie.titleKh ? `<p class="card-title-kh">${escapeHtml(movie.titleKh)}</p>` : ''}
         <div class="card-tags-row">
           ${movie.chains
             .map(
@@ -716,16 +840,24 @@ function renderGridCard(item) {
               </span>`,
             )
             .join('')}
-          ${premiumFormats
-            .slice(0, 2)
-            .map((f) => `<span class="format-pill">${escapeHtml(f)}</span>`)
-            .join('')}
+          ${
+            !compact
+              ? premiumFormats
+                  .slice(0, 2)
+                  .map((f) => `<span class="format-pill">${escapeHtml(f)}</span>`)
+                  .join('')
+              : ''
+          }
         </div>
         ${previewHtml}
-        <div class="card-footer-line">
-          <span>${escapeHtml(footerLeft)}</span>
-          <span class="card-showtime-hint">${escapeHtml(footerRight)}</span>
-        </div>
+        ${
+          !compact
+            ? `<div class="card-footer-line">
+                <span>${escapeHtml(footerLeft)}</span>
+                <span class="card-showtime-hint">${escapeHtml(footerRight)}</span>
+              </div>`
+            : ''
+        }
       </div>
     </button>
   `;
@@ -825,6 +957,27 @@ function renderScheduleRow(item) {
   `;
 }
 
+function renderUpcomingShelf() {
+  const showShelf = state.mode === 'now_showing' && !state.query.trim();
+  els.upcomingShelfSection.hidden = !showShelf;
+  if (!showShelf || !state.catalog) return;
+
+  const upcoming = state.catalog.movies
+    .filter((m) => m.status === 'coming_soon')
+    .sort((a, b) => {
+      const da = a.releaseDate || '9999-99-99';
+      const db = b.releaseDate || '9999-99-99';
+      return da.localeCompare(db) || b.chains.length - a.chains.length;
+    });
+
+  const preview = upcoming.slice(0, 6);
+  els.upcomingShelfSummary.textContent = `${upcoming.length} upcoming releases tracked across Legend, Sabay, and Prime`;
+  els.viewAllUpcomingBtn.textContent = `View all ${upcoming.length} upcoming →`;
+  els.upcomingShelfGrid.innerHTML = preview
+    .map((movie) => renderGridCard({ movie }, { compact: true }))
+    .join('');
+}
+
 function renderCatalog() {
   const items = getFilteredMoviesWithMeta();
   const hasFilters =
@@ -838,6 +991,20 @@ function renderCatalog() {
 
   els.resetFiltersBtn.hidden = !hasFilters;
 
+  const { date: todayIct } = getNowIct();
+  if (state.mode === 'now_showing') {
+    if (state.date === todayIct) {
+      els.sectionHeading.textContent = 'Popular Movies to Watch Today';
+    } else if (state.date !== 'all') {
+      const b = formatDateBadge(state.date);
+      els.sectionHeading.textContent = `Movies Screening ${b.dayLabel}, ${b.dateNum}`;
+    } else {
+      els.sectionHeading.textContent = 'All Movies Now Showing';
+    }
+  } else {
+    els.sectionHeading.textContent = 'Coming Soon to Cambodian Cinemas';
+  }
+
   const modeLabel = state.mode === 'now_showing' ? 'now showing' : 'coming soon';
   const dateLabel =
     state.mode === 'now_showing' && state.date !== 'all'
@@ -849,24 +1016,20 @@ function renderCatalog() {
 
   els.resultsSummary.textContent = `${items.length} ${items.length === 1 ? 'movie' : 'movies'} ${modeLabel}${dateLabel}${slotSuffix}`;
 
-  els.pageHeading.textContent =
-    state.mode === 'now_showing'
-      ? 'What’s screening in Cambodia.'
-      : 'Coming soon to Cambodian screens.';
-
   els.movieGrid.classList.toggle('is-schedule-view', state.view === 'schedule');
 
   if (items.length === 0) {
     els.movieGrid.innerHTML = '';
     els.emptyState.hidden = false;
-    return;
+  } else {
+    els.emptyState.hidden = true;
+    els.movieGrid.innerHTML =
+      state.view === 'schedule'
+        ? items.map(renderScheduleRow).join('')
+        : items.map((item) => renderGridCard(item)).join('');
   }
 
-  els.emptyState.hidden = true;
-  els.movieGrid.innerHTML =
-    state.view === 'schedule'
-      ? items.map(renderScheduleRow).join('')
-      : items.map(renderGridCard).join('');
+  renderUpcomingShelf();
 }
 
 function renderModal() {
@@ -895,7 +1058,6 @@ function renderModal() {
       ? allMovieShowtimes
       : allMovieShowtimes.filter((s) => s.date === state.modalDate);
 
-  // Available formats for this movie on this date
   const modalFormats = FORMAT_BUCKETS.filter((b) =>
     dateSlots.some((st) => b.test(String(st.format || ''))),
   );
@@ -976,8 +1138,7 @@ function renderModal() {
                       ${info.slots
                         .map((slot) => {
                           const isPast = isSlotPassed(slot, nowIct);
-                          const isNext =
-                            !isPast && !markedNext && slot.date === nowIct.date;
+                          const isNext = !isPast && !markedNext && slot.date === nowIct.date;
                           if (isNext) markedNext = true;
 
                           const langSub = [
@@ -1097,6 +1258,7 @@ function renderModal() {
   els.modalContent.innerHTML = `
     <div class="modal-hero-wrap">
       ${movie.backdropUrl ? `<div class="modal-backdrop-art" ${backdropStyle} aria-hidden="true"></div>` : ''}
+      <div class="modal-hero-scrim" aria-hidden="true"></div>
       <div class="modal-hero">
         <div class="modal-poster-wrap">
           ${renderPosterMarkup(movie)}
@@ -1165,10 +1327,14 @@ function closeMovieModal() {
 }
 
 function syncUiControls() {
-  els.tabNowShowing.classList.toggle('is-active', state.mode === 'now_showing');
+  els.tabNowShowing.classList.toggle('is-active', state.mode === 'now_showing' && state.view !== 'schedule');
   els.tabNowShowing.setAttribute('aria-pressed', String(state.mode === 'now_showing'));
   els.tabComingSoon.classList.toggle('is-active', state.mode === 'coming_soon');
   els.tabComingSoon.setAttribute('aria-pressed', String(state.mode === 'coming_soon'));
+  els.navScheduleShortcut.classList.toggle(
+    'is-active',
+    state.mode === 'now_showing' && state.view === 'schedule',
+  );
 
   for (const btn of els.chainButtons) {
     btn.classList.toggle('is-active', btn.dataset.chain === state.chain);
@@ -1187,6 +1353,7 @@ function syncUiControls() {
   els.cityFilter.value = state.city;
   els.movieSearch.value = state.query;
 
+  renderHeroSpotlight();
   renderDateStrip();
   renderCatalog();
 }
@@ -1197,8 +1364,40 @@ function bindEvents() {
   [els.tabNowShowing, els.tabComingSoon].forEach((btn) => {
     btn.addEventListener('click', () => {
       state.mode = btn.dataset.mode;
+      if (state.mode === 'now_showing') state.view = 'grid';
+      state.heroSlug = null;
       syncUiControls();
     });
+  });
+
+  els.navScheduleShortcut.addEventListener('click', () => {
+    state.mode = 'now_showing';
+    state.view = 'schedule';
+    try {
+      localStorage.setItem('pimovieskh-view', state.view);
+    } catch {}
+    syncUiControls();
+    els.sectionHeading.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  els.viewAllUpcomingBtn.addEventListener('click', () => {
+    state.mode = 'coming_soon';
+    state.heroSlug = null;
+    syncUiControls();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  els.heroMain.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-slug]');
+    if (!btn) return;
+    openMovieModal(btn.dataset.slug);
+  });
+
+  els.heroDeck.addEventListener('click', (event) => {
+    const tile = event.target.closest('[data-hero-slug]');
+    if (!tile) return;
+    state.heroSlug = tile.dataset.heroSlug;
+    renderHeroSpotlight();
   });
 
   els.chainButtons.forEach((btn) => {
@@ -1269,13 +1468,15 @@ function bindEvents() {
   els.resetFiltersBtn.addEventListener('click', resetAll);
   els.emptyResetBtn.addEventListener('click', resetAll);
 
-  els.movieGrid.addEventListener('click', (event) => {
-    // Allow direct ticket links inside Schedule View without hijacking clicks
+  const handleCardGridClick = (event) => {
     if (event.target.closest('a[href]')) return;
     const trigger = event.target.closest('[data-slug]');
     if (!trigger) return;
     openMovieModal(trigger.dataset.slug);
-  });
+  };
+
+  els.movieGrid.addEventListener('click', handleCardGridClick);
+  els.upcomingShelfGrid.addEventListener('click', handleCardGridClick);
 
   els.modalContent.addEventListener('click', (event) => {
     const datePill = event.target.closest('[data-modal-date]');
@@ -1351,20 +1552,19 @@ async function init() {
       state.branchByName.set(b.name, b);
     }
 
-    // Default to Today (ICT) when available so visitors immediately see today's times
     const { date: todayIct } = getNowIct();
     const dates = state.catalog.dates || [];
     state.defaultDate = dates.includes(todayIct) ? todayIct : dates[0] || 'all';
     state.date = state.defaultDate;
 
-    renderHeaderStats();
+    renderHeaderCounts();
     renderCityOptions();
     renderFooterSources();
     syncUiControls();
   } catch (err) {
     els.resultsSummary.textContent = 'Could not load cinema schedule data.';
     els.emptyState.hidden = false;
-    els.emptyState.querySelector('h2').textContent = 'Schedule data not loaded';
+    els.emptyState.querySelector('h3').textContent = 'Schedule data not loaded';
     els.emptyState.querySelector('p').textContent =
       `Run "npm run sync" or trigger the GitHub Actions workflow to populate site/data/movies.json (${err.message}).`;
   }
