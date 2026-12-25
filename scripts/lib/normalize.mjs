@@ -45,7 +45,7 @@ export function normalizeTitleKey(rawTitle) {
 
   // Prime Cineplex often formats bilingual titles as "Khmer Title (English Title)"
   // e.g. "ពុកម៉ែឈ្នះហើយ (Choose Me)" or "បំពេកូនលើផ្នូរម្ដាយ (Sleeping on Mother s Grave)"
-  const khParenMatch = title.match(/^[\u1780-\u17FF\s\d:!?.,\-–—'"’]+?\(([^)]*[A-Za-z][^)]*)\)\s*$/);
+  const khParenMatch = title.match(/^[\u1780-\u17FF\u200B-\u200D\uFEFF\s\d:!?.,\-–—'"’]+?\(([^)]*[A-Za-z][^)]*)\)\s*$/);
   if (khParenMatch) {
     title = khParenMatch[1].trim();
   }
@@ -118,7 +118,7 @@ export function splitBilingualTitle(rawTitle) {
   const cleaned = String(rawTitle || '').replace(/\s+/g, ' ').trim();
 
   // Pattern: "បំពេកូនលើផ្នូរម្ដាយ (Sleeping on Mother s Grave)"
-  const khParenMatch = cleaned.match(/^([\u1780-\u17FF\s\d:!?.,\-–—'"’]+?)\s*\(([^)]*[A-Za-z][^)]*)\)\s*$/);
+  const khParenMatch = cleaned.match(/^([\u1780-\u17FF\u200B-\u200D\uFEFF\s\d:!?.,\-–—'"’]+?)\s*\(([^)]*[A-Za-z][^)]*)\)\s*$/);
   if (khParenMatch) {
     return {
       title: khParenMatch[2].trim(),

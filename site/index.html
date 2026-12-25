@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -15,6 +15,20 @@
       href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Khmer:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('pimovieskh-theme');
+          var theme =
+            saved === 'light' || saved === 'dark'
+              ? saved
+              : window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches
+                ? 'light'
+                : 'dark';
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {}
+      })();
+    </script>
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
@@ -48,8 +62,36 @@
           </button>
         </nav>
 
-        <div class="sync-meta" id="sync-status-summary" title="Last synced time in Cambodia Time (ICT)">
-          <span class="sync-label">Syncing…</span>
+        <div class="masthead-actions">
+          <div class="sync-meta" id="sync-status-summary" title="Last synced time in Cambodia Time (ICT)">
+            <span class="sync-label">Syncing…</span>
+          </div>
+          <button
+            type="button"
+            class="icon-toggle-btn"
+            id="theme-toggle-btn"
+            aria-label="Switch color theme"
+            title="Switch between Warm Light and Soft Dark mode"
+          >
+            <svg class="icon-sun" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <circle cx="10" cy="10" r="3.6" stroke="currentColor" stroke-width="1.6" />
+              <path
+                d="M10 2.2V4.1M10 15.9V17.8M2.2 10H4.1M15.9 10H17.8M4.5 4.5L5.9 5.9M14.1 14.1L15.5 15.5M15.5 4.5L14.1 5.9M5.9 14.1L4.5 15.5"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+              />
+            </svg>
+            <svg class="icon-moon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path
+                d="M16.4 11.9A6.8 6.8 0 0 1 8.1 3.6 6.8 6.8 0 1 0 16.4 11.9Z"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <span class="theme-toggle-label" id="theme-toggle-label">Light</span>
+          </button>
         </div>
       </div>
     </header>
@@ -60,7 +102,7 @@
           <div class="intro-copy">
             <h1 id="page-heading">What’s screening in Cambodia.</h1>
             <p class="intro-lead" id="intro-subtitle">
-              Unified listings and showtimes from Legend Cinema, Sabay Cinema, and Prime Cineplex — updated automatically in Cambodia Time (ICT).
+              Unified listings and live showtimes from Legend Cinema, Sabay Cinema, and Prime Cineplex — in Cambodia Time (ICT).
             </p>
           </div>
           <div class="intro-stats" aria-label="Catalog summary">
@@ -74,7 +116,7 @@
             </div>
             <div class="stat-item">
               <span class="stat-value" id="stat-showtimes">—</span>
-              <span class="stat-label">Showtimes</span>
+              <span class="stat-label" id="stat-showtimes-label">Showtimes</span>
             </div>
           </div>
         </div>
@@ -98,29 +140,62 @@
               </button>
             </div>
 
-            <div class="controls-right">
+            <label class="search-wrap" for="movie-search">
+              <span class="sr-only">Search movies, genres, or branches</span>
+              <svg class="search-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.75" />
+                <path d="M13.5 13.5L17.5 17.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+              </svg>
+              <input
+                type="search"
+                id="movie-search"
+                class="search-input"
+                placeholder="Search title, Khmer name, branch… (/)"
+                autocomplete="off"
+              />
+            </label>
+          </div>
+
+          <div class="controls-row controls-row-secondary">
+            <div class="select-group">
               <label class="select-wrap" for="city-filter">
-                <span class="sr-only">Filter by city</span>
-                <select id="city-filter" class="city-select">
+                <span class="select-label">City</span>
+                <select id="city-filter" class="filter-select">
                   <option value="all">All Cities</option>
                 </select>
               </label>
 
-              <label class="search-wrap" for="movie-search">
-                <span class="sr-only">Search movies or branches</span>
-                <svg class="search-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                  <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.75" />
-                  <path d="M13.5 13.5L17.5 17.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
-                </svg>
-                <input
-                  type="search"
-                  id="movie-search"
-                  class="search-input"
-                  placeholder="Search title, genre, branch…"
-                  autocomplete="off"
-                />
+              <label class="select-wrap" for="branch-filter" id="branch-filter-wrap">
+                <span class="select-label">Branch</span>
+                <select id="branch-filter" class="filter-select">
+                  <option value="all">All Branches</option>
+                </select>
+              </label>
+
+              <label class="select-wrap" for="format-filter" id="format-filter-wrap">
+                <span class="select-label">Format</span>
+                <select id="format-filter" class="filter-select">
+                  <option value="all">All Formats</option>
+                </select>
+              </label>
+
+              <label class="select-wrap" for="genre-filter">
+                <span class="select-label">Genre</span>
+                <select id="genre-filter" class="filter-select">
+                  <option value="all">All Genres</option>
+                </select>
               </label>
             </div>
+
+            <label class="select-wrap select-wrap-sort" for="sort-select">
+              <span class="select-label">Sort</span>
+              <select id="sort-select" class="filter-select">
+                <option value="showtimes">Most Showtimes</option>
+                <option value="next">Next Screening</option>
+                <option value="release">Newest Release</option>
+                <option value="title">Title (A–Z)</option>
+              </select>
+            </label>
           </div>
 
           <div class="controls-row controls-row-dates" id="date-strip-row">
@@ -132,17 +207,53 @@
       <section class="catalog-section" aria-live="polite">
         <div class="container">
           <div class="catalog-toolbar">
-            <p class="results-summary" id="results-summary">Loading cinema schedules…</p>
-            <button type="button" class="reset-btn" id="reset-filters-btn" hidden>
-              Reset filters
-            </button>
+            <div class="toolbar-left">
+              <p class="results-summary" id="results-summary">Loading cinema schedules…</p>
+              <span class="ict-clock" id="ict-clock" title="Current local time in Cambodia"></span>
+            </div>
+            <div class="toolbar-right">
+              <button type="button" class="reset-btn" id="reset-filters-btn" hidden>
+                Reset filters
+              </button>
+              <div class="view-switcher" role="group" aria-label="Layout view">
+                <button
+                  type="button"
+                  class="view-btn is-active"
+                  id="view-grid-btn"
+                  data-view="grid"
+                  aria-pressed="true"
+                  title="Poster grid view"
+                >
+                  <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                    <rect x="2" y="2" width="5.5" height="5.5" rx="1.2" stroke="currentColor" stroke-width="1.5" />
+                    <rect x="10.5" y="2" width="5.5" height="5.5" rx="1.2" stroke="currentColor" stroke-width="1.5" />
+                    <rect x="2" y="10.5" width="5.5" height="5.5" rx="1.2" stroke="currentColor" stroke-width="1.5" />
+                    <rect x="10.5" y="10.5" width="5.5" height="5.5" rx="1.2" stroke="currentColor" stroke-width="1.5" />
+                  </svg>
+                  Grid
+                </button>
+                <button
+                  type="button"
+                  class="view-btn"
+                  id="view-schedule-btn"
+                  data-view="schedule"
+                  aria-pressed="false"
+                  title="Compact schedule list view"
+                >
+                  <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                    <path d="M2.5 4.5H15.5M2.5 9H15.5M2.5 13.5H11.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                  </svg>
+                  Schedule
+                </button>
+              </div>
+            </div>
           </div>
 
           <div class="movie-grid" id="movie-grid"></div>
 
           <div class="empty-state" id="empty-state" hidden>
             <h2>No matching movies</h2>
-            <p>Try switching the date, city, or cinema filter to see more screenings.</p>
+            <p>Try switching the date, branch, format, or cinema filter to see more screenings.</p>
             <button type="button" class="empty-reset-btn" id="empty-reset-btn">Show all listings</button>
           </div>
         </div>
@@ -154,7 +265,7 @@
         <div class="footer-sources" id="footer-sources"></div>
         <div class="footer-meta">
           <p>
-            Showtimes are fetched periodically from official cinema pages for personal tracking. Always confirm seat availability on each cinema’s website before heading out.
+            Showtimes are fetched every 3 hours from official cinema pages for personal tracking. Confirm seat availability on each cinema’s website before heading out.
           </p>
           <p class="footer-links">
             <a href="https://www.legend.com.kh/" target="_blank" rel="noopener noreferrer">Legend Cinema</a>

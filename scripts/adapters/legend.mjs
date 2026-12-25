@@ -138,7 +138,10 @@ export function parseLegendPayload({
       runtimeMinutes: parseRuntimeMinutes(raw.runTime),
       releaseDate: parseReleaseDate(raw.openingDate),
       genres: parseGenres(raw.genreName),
-      synopsis: raw.synopsis ? String(raw.synopsis).trim() : null,
+      synopsis:
+        raw.synopsis && !/^(?:n\/?a|tba|tbd|none|null|-+)$/i.test(String(raw.synopsis).trim())
+          ? String(raw.synopsis).trim()
+          : null,
       trailerUrl: normalizeTrailerUrl(raw.trailerUrl),
       bookingUrl,
       isAdvancedTicket: Boolean(raw.isAdvancedTicket),
